@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClubSync - Unified Club Attendance Platform</title>
+  
+  <!-- Web App Manifest & Meta Tags -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Offline-first PWA attendance tracking platform for student clubs.">
+  
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- SheetJS & Lucide Icons CDNs -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- App Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="light-theme">
+  
+  <!-- PORTAL 0: MINIMALIST GATEWAY SCREEN -->
+  <div id="gateway-screen" class="gateway-container">
+    <div class="gateway-card">
+      <div class="gateway-logo">
+        <i data-lucide="shield-check" class="gateway-logo-icon"></i>
+        <h2>Club<span>Sync</span></h2>
+        <p>Unified Club Attendance Network</p>
+      </div>
+      
+      <div class="gateway-title-box">
+        <h3>Select Security Access Portal</h3>
+        <p>Enter your designated organizational section</p>
+      </div>
+
+      <div class="portal-grid">
+        <!-- Student Card -->
+        <div class="portal-card" data-portal="student">
+          <div class="portal-card-icon">
+            <i data-lucide="graduation-cap"></i>
+          </div>
+          <div class="portal-card-info">
+            <h4>Student Directory</h4>
+            <p>Check logs, view percentages & participation history</p>
+          </div>
+          <i data-lucide="arrow-right" class="arrow"></i>
+        </div>
+
+        <!-- Instructor Card -->
+        <div class="portal-card" data-portal="instructor">
+          <div class="portal-card-icon">
+            <i data-lucide="clipboard-check"></i>
+          </div>
+          <div class="portal-card-info">
+            <h4>Instructor Desk</h4>
+            <p>Offline attendance sheets, rosters & local backups</p>
+          </div>
+          <i data-lucide="arrow-right" class="arrow"></i>
+        </div>
+
+        <!-- Company Admin Card -->
+        <div class="portal-card" data-portal="company">
+          <div class="portal-card-icon">
+            <i data-lucide="building-2"></i>
+          </div>
+          <div class="portal-card-info">
+            <h4>Company Admin</h4>
+            <p>Cross-filter matrix, global logs & forwarding tools</p>
+          </div>
+          <i data-lucide="arrow-right" class="arrow"></i>
+        </div>
+
+        <!-- College Tutor Card -->
+        <div class="portal-card" data-portal="college">
+          <div class="portal-card-icon">
+            <i data-lucide="award"></i>
+          </div>
+          <div class="portal-card-info">
+            <h4>College Authority</h4>
+            <p>Audit compliance summaries & academic digests</p>
+          </div>
+          <i data-lucide="arrow-right" class="arrow"></i>
+        </div>
+      </div>
+
+      <div class="gateway-footer">
+        <span>System Version 1.2.0 • Offline-Ready IndexedDB enabled</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE CONTAINER (Hidden on load) -->
+  <div id="app-workspace" class="app-container hidden">
+    
+    <!-- Top Unified Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <button id="header-back-btn" class="header-action-btn back-btn" title="Back to Portal Selection">
+          <i data-lucide="arrow-left"></i>
+          <span>Switch Portal</span>
+        </button>
+        <div class="header-separator"></div>
+        <div class="logo-area">
+          <i data-lucide="shield-check" class="logo-icon"></i>
+          <h1 id="workspace-title">Club<span>Sync</span></h1>
+        </div>
+        <div class="status-badge-container">
+          <span id="connection-status" class="status-badge online">
+            <span class="status-dot"></span>
+            <span class="status-text">Online</span>
+          </span>
+          <button id="toggle-offline-btn" class="header-action-btn" title="Simulate Offline/Online Mode">
+            <i data-lucide="wifi-off" id="toggle-offline-icon"></i>
+            <span>Simulate Offline</span>
+          </button>
+        </div>
+      </div>
+      
+      <div class="header-right">
+        <!-- Notification Drawer Trigger -->
+        <div class="notification-trigger-container">
+          <button id="notification-bell" class="header-action-btn relative">
+            <i data-lucide="bell"></i>
+            <span id="notification-count" class="badge">3</span>
+          </button>
+          
+          <!-- Dropdown Notifications Menu -->
+          <div id="notification-dropdown" class="notification-dropdown hidden">
+            <div class="dropdown-header">
+              <h3>Notifications</h3>
+              <button id="clear-notifications-btn" class="text-btn">Clear All</button>
+            </div>
+            <div id="notification-list" class="dropdown-list">
+              <!-- Dynamically populated notifications -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button id="theme-toggle" class="header-action-btn" title="Toggle Light/Dark Mode">
+          <i data-lucide="sun" class="theme-icon-sun hidden"></i>
+          <i data-lucide="moon" class="theme-icon-moon"></i>
+        </button>
+
+        <!-- Quick Profile Role Badge -->
+        <div class="profile-badge">
+          <span class="avatar" id="profile-avatar">S</span>
+          <div class="profile-info">
+            <span class="profile-name" id="profile-name">Sarah Miller</span>
+            <span id="current-role-badge" class="profile-role">Student</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- App Layout Body (Wide content with no sidebar) -->
+    <div class="app-body">
+      <!-- Main Dashboard Panel Content -->
+      <main class="app-content">
+        <!-- Offline Warning Banner -->
+        <div id="offline-alert-banner" class="alert-banner hidden">
+          <div class="banner-content">
+            <i data-lucide="cloud-lightning" class="banner-icon animate-pulse"></i>
+            <p><strong>Offline Mode Active:</strong> Roster logs will write locally to <strong>IndexedDB</strong>. Data will auto-sync to main database when connection returns.</p>
+          </div>
+          <button id="sync-now-banner-btn" class="banner-btn">Force Sync</button>
+        </div>
+
+        <!-- PORTAL PANEL 1: STUDENT VIEW (Strictly details only) -->
+        <section id="student-panel" class="panel-view hidden">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">My Club Logs</h2>
+              <p class="panel-subtitle">Personal participation rates and session archive</p>
+            </div>
+            <div class="student-select-container">
+              <label for="student-selector">Switch Student Profile (Demo):</label>
+              <select id="student-selector" class="form-select">
+                <!-- Dynamically loaded students -->
+              </select>
+            </div>
+          </div>
+
+          <!-- Student Stats Overview -->
+          <div class="dashboard-grid">
+            <div class="card stat-card gradient-primary">
+              <div class="stat-content">
+                <span class="stat-label">Overall Club Attendance</span>
+                <h3 id="student-overall-percentage" class="stat-value">84.5%</h3>
+                <span class="stat-trend"><i data-lucide="check-circle" style="width: 14px; height: 14px;"></i> Academic Clearance Satisfied</span>
+              </div>
+              <div class="stat-icon-wrapper">
+                <i data-lucide="percent"></i>
+              </div>
+            </div>
+
+            <div class="card stat-card">
+              <div class="stat-content">
+                <span class="stat-label">Clubs Enrolled</span>
+                <h3 id="student-clubs-enrolled" class="stat-value">3</h3>
+                <span class="stat-desc">Enrolled in CS & Art activities</span>
+              </div>
+              <div class="stat-icon-wrapper">
+                <i data-lucide="box"></i>
+              </div>
+            </div>
+
+            <div class="card stat-card">
+              <div class="stat-content">
+                <span class="stat-label">Total Sessions Attended</span>
+                <h3 id="student-sessions-count" class="stat-value">17 / 20</h3>
+                <span class="stat-desc" id="student-absence-breakdown">3 Absent, 0 Excused</span>
+              </div>
+              <div class="stat-icon-wrapper">
+                <i data-lucide="calendar-check"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Club-wise Attendance Breakdown -->
+          <div class="section-container">
+            <h3 class="section-title">Participation By Club</h3>
+            <div id="student-clubs-grid" class="clubs-grid">
+              <!-- Dynamically populated cards with attendance meters -->
+            </div>
+          </div>
+
+          <!-- Student Attendance Logs -->
+          <div class="card table-card section-container">
+            <div class="card-header">
+              <h3>Detailed Attendance Log Archive</h3>
+              <button id="download-student-excel" class="btn btn-secondary">
+                <i data-lucide="download"></i> Export Attendance (.xlsx)
+              </button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Club Name</th>
+                    <th>Session Slot</th>
+                    <th>Status</th>
+                    <th>Database Status</th>
+                  </tr>
+                </thead>
+                <tbody id="student-logs-tbody">
+                  <!-- Dynamically populated history -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PORTAL PANEL 2: INSTRUCTOR VIEW -->
+        <section id="instructor-panel" class="panel-view hidden">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Instructor Attendance Grid</h2>
+              <p class="panel-subtitle">Take class roster attendance (Stores locally when offline)</p>
+            </div>
+            <div class="panel-actions">
+              <button id="export-instructor-btn" class="btn btn-secondary">
+                <i data-lucide="file-spreadsheet"></i> Export Current Roster
+              </button>
+              <button id="sync-instructor-btn" class="btn btn-primary relative">
+                <i data-lucide="refresh-cw" id="sync-instructor-spinner"></i> Sync Attendance
+                <span id="sync-instructor-badge" class="badge hidden">0</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Filters Bar -->
+          <div class="card filters-card">
+            <div class="filters-grid">
+              <div class="filter-group">
+                <label for="instructor-club-select">Active Club</label>
+                <select id="instructor-club-select" class="form-select">
+                  <!-- Generated 20 Clubs -->
+                </select>
+              </div>
+              
+              <div class="filter-group">
+                <label for="instructor-dept-select">Student Department</label>
+                <select id="instructor-dept-select" class="form-select">
+                  <option value="all">All Departments (Show All Members)</option>
+                  <!-- Generated 10 Departments -->
+                </select>
+              </div>
+
+              <div class="filter-group">
+                <label for="instructor-date-select">Session Date</label>
+                <input type="date" id="instructor-date-select" class="form-select">
+              </div>
+
+              <div class="filter-group">
+                <label for="instructor-session-select">Session Slot</label>
+                <select id="instructor-session-select" class="form-select">
+                  <option value="Session 1 (09:00 AM)">Session 1 (09:00 AM)</option>
+                  <option value="Session 2 (11:30 AM)">Session 2 (11:30 AM)</option>
+                  <option value="Session 3 (02:00 PM)">Session 3 (02:00 PM)</option>
+                  <option value="Session 4 (04:30 PM)">Session 4 (04:30 PM)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Roster Attendance Roster Grid -->
+          <div class="card table-card table-container">
+            <div class="card-header table-info-header">
+              <div class="header-info-details">
+                <span class="badge badge-info" id="roster-student-count">0 Students Selected</span>
+                <span class="info-label-details">Mark present, absent, or excused for current session.</span>
+              </div>
+              <div class="header-bulk-actions">
+                <button id="bulk-present-btn" class="btn btn-outline"><i data-lucide="check-circle"></i> Mark All Present</button>
+                <button id="bulk-absent-btn" class="btn btn-outline"><i data-lucide="x-circle"></i> Mark All Absent</button>
+              </div>
+            </div>
+            
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Student ID</th>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Status Action</th>
+                    <th>Status Badge</th>
+                  </tr>
+                </thead>
+                <tbody id="instructor-roster-tbody">
+                  <!-- Dynamically populated roster list -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Submit Panel Bar -->
+            <div class="roster-submit-bar">
+              <div class="unsaved-banner-info hidden" id="unsaved-roster-banner">
+                <i data-lucide="info"></i> <span>Roster has unsaved updates in this browser.</span>
+              </div>
+              <button id="save-attendance-btn" class="btn btn-primary btn-lg">
+                <i data-lucide="save"></i> Save & Cache Attendance
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- PORTAL PANEL 3: PRIVATE COMPANY MANAGEMENT -->
+        <section id="company-panel" class="panel-view hidden">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Company Director Board</h2>
+              <p class="panel-subtitle">Centralized oversight for 20 clubs & 10 departments</p>
+            </div>
+            <div class="panel-actions">
+              <button id="company-forward-btn" class="btn btn-outline">
+                <i data-lucide="send"></i> Forward logs to College
+              </button>
+              <button id="export-company-btn" class="btn btn-secondary">
+                <i data-lucide="file-spreadsheet"></i> Export Current Search (.xlsx)
+              </button>
+            </div>
+          </div>
+
+          <!-- Company High Level Stats -->
+          <div class="dashboard-grid">
+            <div class="card stat-card">
+              <div class="stat-content">
+                <span class="stat-label">Total Sync Uploads</span>
+                <h3 id="company-total-uploads" class="stat-value">1,482</h3>
+                <span class="stat-desc"><i data-lucide="check" style="width: 12px; height: 12px;"></i> All logs secured in cloud</span>
+              </div>
+              <div class="stat-icon-wrapper">
+                <i data-lucide="cloud-upload"></i>
+              </div>
+            </div>
+
+            <div class="card stat-card">
+              <div class="stat-content">
+                <span class="stat-label">Global Participation Rate</span>
+                <h3 id="company-avg-participation" class="stat-value">81.2%</h3>
+                <span class="stat-desc">Across all 20 club rosters</span>
+              </div>
+              <div class="stat-icon-wrapper">
+                <i data-lucide="activity"></i>
+              </div>
+            </div>
+
+            <div class="card stat-card">
+              <div class="stat-content">
+                <span class="stat-label">Active Sync Queue</span>
+                <h3 id="company-pending-syncs" class="stat-value">0</h3>
+                <span class="stat-desc">Pending server uploads</span>
+              </div>
+              <div class="stat-icon-wrapper">
+                <i data-lucide="database"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Advanced Filtering Matrix Card -->
+          <div class="card filters-card">
+            <div class="card-header filters-title-header">
+              <h3><i data-lucide="sliders-horizontal"></i> Advanced Multi-Parameter Filtering Matrix</h3>
+              <button id="clear-filters-btn" class="text-btn">Reset Filters</button>
+            </div>
+            <div class="filters-grid matrix">
+              <div class="filter-group">
+                <label for="filter-dept">Department-Wise</label>
+                <select id="filter-dept" class="form-select">
+                  <option value="all">All Departments</option>
+                  <!-- Dynamically populated 10 departments -->
+                </select>
+              </div>
+
+              <div class="filter-group">
+                <label for="filter-club">Club-Wise</label>
+                <select id="filter-club" class="form-select">
+                  <option value="all">All Clubs</option>
+                  <!-- Dynamically populated 20 clubs -->
+                </select>
+              </div>
+
+              <div class="filter-group">
+                <label for="filter-status">Attendance Status</label>
+                <select id="filter-status" class="form-select">
+                  <option value="all">All Statuses</option>
+                  <option value="Present">Present</option>
+                  <option value="Absent">Absent</option>
+                  <option value="Excused">Excused</option>
+                </select>
+              </div>
+
+              <div class="filter-group">
+                <label for="filter-start-date">Start Date</label>
+                <input type="date" id="filter-start-date" class="form-select">
+              </div>
+
+              <div class="filter-group">
+                <label for="filter-end-date">End Date</label>
+                <input type="date" id="filter-end-date" class="form-select">
+              </div>
+            </div>
+          </div>
+
+          <!-- Master Sync Log Records -->
+          <div class="card table-card table-container">
+            <div class="card-header table-info-header">
+              <div class="header-info-details">
+                <span class="badge badge-info" id="company-logs-count">0 logs showing</span>
+                <span class="info-label-details">Real-time sync matrix across campus locations.</span>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Student ID</th>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Club Activity</th>
+                    <th>Date / Slot</th>
+                    <th>Status</th>
+                    <th>Sync Status</th>
+                  </tr>
+                </thead>
+                <tbody id="company-logs-tbody">
+                  <!-- Dynamically filtered matrix logs -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PORTAL PANEL 4: COLLEGE AUTHORITY & TUTOR PANEL -->
+        <section id="college-panel" class="panel-view hidden">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">College Academic Review</h2>
+              <p class="panel-subtitle">Institutional monitoring, auditing and compliance</p>
+            </div>
+            <div class="panel-actions">
+              <button id="export-college-btn" class="btn btn-secondary">
+                <i data-lucide="download"></i> Download Audit Excel
+              </button>
+            </div>
+          </div>
+
+          <!-- Critical Low Attendance Alert Widget -->
+          <div class="danger-alerts-panel card">
+            <div class="alert-panel-header">
+              <div class="alert-title">
+                <i data-lucide="alert-triangle" class="text-red"></i>
+                <h3>Low Participation Warnings (&lt; 75%)</h3>
+              </div>
+              <span id="low-attendance-count-badge" class="badge badge-error">0 Students Flagged</span>
+            </div>
+            <p class="alert-description">The following students have participation rates under the college required 75% engagement threshold across their enrolled clubs. Academic alerts are recommended.</p>
+            <div class="table-responsive small-table">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Student Name</th>
+                    <th>Department</th>
+                    <th>Clubs Active</th>
+                    <th>Current Participation</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="college-low-attendance-tbody">
+                  <!-- Flagged students lists -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Cross-Sectional Department Dashboard -->
+          <div class="dashboard-grid col-2">
+            <!-- Department Overview Card -->
+            <div class="card">
+              <div class="card-header">
+                <h3>Attendance Rates by Department</h3>
+              </div>
+              <div id="department-stats-list" class="department-progress-list">
+                <!-- Dynamically populated progress rows per department -->
+              </div>
+            </div>
+
+            <!-- Automated Email/SMS Digests Setup -->
+            <div class="card flex-column">
+              <div class="card-header">
+                <h3>Scheduled Digests & Reports</h3>
+              </div>
+              <div class="digest-form-box">
+                <div class="info-bubble">
+                  <i data-lucide="mail"></i>
+                  <p>Setup automatic academic summaries sent directly to the college administration team.</p>
+                </div>
+                <div class="form-group-box">
+                  <label for="digest-frequency">Digest Frequency</label>
+                  <select id="digest-frequency" class="form-select">
+                    <option value="daily">Daily Summary (Every evening at 6:00 PM)</option>
+                    <option value="weekly">Weekly Summary (Every Friday at 5:00 PM)</option>
+                    <option value="monthly">Monthly Audit (Last day of the month)</option>
+                  </select>
+                </div>
+
+                <div class="form-group-box">
+                  <label for="digest-emails">Recipient Academic Emails (Comma separated)</label>
+                  <input type="text" id="digest-emails" class="form-select" value="hod.cs@college.edu, academic.dean@college.edu">
+                </div>
+
+                <div class="toggle-switch-box">
+                  <div class="toggle-labels">
+                    <span class="toggle-title">Status: Scheduled</span>
+                    <span class="toggle-desc">Auto-emailing is currently active</span>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="digest-active-toggle" checked>
+                    <span class="slider round"></span>
+                  </label>
+                </div>
+
+                <button id="save-digest-settings-btn" class="btn btn-primary">
+                  <i data-lucide="check-circle-2"></i> Save Schedule Configuration
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Central Toast Alerts Stack -->
+  <div id="toast-container" class="toast-container">
+    <!-- Toast notifications append dynamically here -->
+  </div>
+
+  <!-- App Core Logics Script -->
+  <script src="app.js"></script>
+</body>
+</html>
